@@ -2,6 +2,7 @@
 template, name only things the server has: its HORIZON_* variables, its start script, its ready line and the `port`
 key of server.toml."""
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -171,7 +172,11 @@ class EggTests(unittest.TestCase):
                    "HORIZON_VERSION": "nightly-2026-12-06-89abcde"}
             done = subprocess.run([bash, str(tmp / "install.sh")], capture_output=True, text=True, env=env)
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-            program = subprocess.run([str(server / "horizon" / "horizon-server")], capture_output=True, text=True)
+            command = [str(server / "horizon" / "horizon-server")]
+            if os.name == "nt":
+                # Windows cannot launch the installed #!/bin/sh fixture directly.
+                command.insert(0, bash)
+            program = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(program.stdout.strip(), "nightly-2026-12-06-89abcde")
             self.assertFalse((server / "horizon" / ".local").exists())
             self.assertFalse((server / "horizon" / "stale").exists())
